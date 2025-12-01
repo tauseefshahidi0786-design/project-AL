@@ -1,0 +1,143 @@
+# Simple LSTM Rainfall Prediction System
+# Mini Project: AI in Disaster Management
+
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.preprocessing import MinMaxScaler
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import LSTM, Dense
+
+# 1. RAINFALL DATA (INLINE)
+
+rainfall_data = [
+# --- Block 1 (25) ---
+12,14,15,13,16, 18,17,19,20,21, 22,24,23,25,26, 27,28,29,30,31, 32,33,34,35,36,
+
+# --- Block 2 (50) ---
+15,16,18,17,19, 21,22,24,23,25, 26,27,29,28,30, 31,33,32,34,35, 36,37,38,39,40,
+
+# --- Block 3 (75) ---
+20,22,21,23,24, 26,25,27,28,29, 30,32,31,33,34, 35,37,36,38,39, 40,41,42,43,44,
+
+# --- Block 4 (100) ---
+25,26,24,27,28, 30,29,31,32,33, 34,36,35,37,38, 39,41,40,42,43, 44,45,46,47,48,
+
+# --- Block 5 (125) ---
+30,31,29,32,33, 35,34,36,37,38, 39,41,40,42,43, 44,46,45,47,48, 49,50,51,52,53,
+
+# --- Block 6 (150) ---
+35,36,34,37,38, 40,39,41,42,43, 44,46,45,47,48, 49,51,50,52,53, 54,55,56,57,58,
+
+# --- Block 7 (175) ---
+40,41,39,42,43, 45,44,46,47,48, 49,51,50,52,53, 54,56,55,57,58, 59,60,61,62,63,
+
+# --- Block 8 (200) ---
+45,46,44,47,48, 50,49,51,52,53, 54,56,55,57,58, 59,61,60,62,63, 64,65,66,67,68,
+
+# --- Block 9 (225) ---
+50,51,49,52,53, 55,54,56,57,58, 59,61,60,62,63, 64,66,65,67,68, 69,70,71,72,73,
+
+# --- Block 10 (250) ---
+55,56,54,57,58, 60,59,61,62,63, 64,66,65,67,68, 69,71,70,72,73, 74,75,76,77,78,
+
+# --- Block 11 (275) ---
+60,61,59,62,63, 65,64,66,67,68, 69,71,70,72,73, 74,76,75,77,78, 79,80,81,82,83,
+
+# --- Block 12 (300) ---
+65,66,64,67,68, 70,69,71,72,73, 74,76,75,77,78, 79,81,80,82,83, 84,85,86,87,88,
+
+# --- Block 13 (325) ---
+70,71,69,72,73, 75,74,76,77,78, 79,81,80,82,83, 84,86,85,87,88, 89,90,91,92,93,
+
+# --- Block 14 (350) ---
+75,76,74,77,78, 80,79,81,82,83, 84,86,85,87,88, 89,91,90,92,93, 94,95,96,97,98,
+
+# --- Block 15 (375) ---
+80,81,79,82,83, 85,84,86,87,88, 89,91,90,92,93, 94,96,95,97,98, 99,100,101,102,103,
+
+# --- Block 16 (400) ---
+85,86,84,87,88, 90,89,91,92,93, 94,96,95,97,98, 99,101,100,102,103, 104,105,106,107,108,
+
+# --- Block 17 (425) ---
+90,91,89,92,93, 95,94,96,97,98, 99,101,100,102,103, 104,106,105,107,108, 109,110,111,112,113,
+
+# --- Block 18 (450) ---
+95,96,94,97,98, 100,99,101,102,103, 104,106,105,107,108, 109,111,110,112,113, 114,115,116,117,118,
+
+# --- Block 19 (475) ---
+100,101,99,102,103, 105,104,106,107,108, 109,111,110,112,113, 114,116,115,117,118, 119,120,121,122,123,
+
+# --- Block 20 (500) ---
+105,106,104,107,108, 110,109,111,112,113, 114,116,115,117,118, 119,121,120,122,123, 124,125,126,127,128
+]
+
+
+
+data = pd.DataFrame(rainfall_data, columns=["Rainfall"])
+rainfall = data["Rainfall"].values.reshape(-1, 1)
+
+
+# 2. NORMALIZE DATA
+
+
+scaler = MinMaxScaler()
+rainfall_scaled = scaler.fit_transform(rainfall)
+
+
+# 3. CREATE SEQUENCE DATA
+
+
+X = []
+y = []
+
+for i in range(3, len(rainfall_scaled)):
+    X.append(rainfall_scaled[i-3:i, 0])
+    y.append(rainfall_scaled[i, 0])
+
+X = np.array(X)
+y = np.array(y)
+
+X = X.reshape(X.shape[0], X.shape[1], 1)
+
+
+# 4. BUILD LSTM MODEL
+
+
+model = Sequential()
+model.add(LSTM(50, activation='relu', input_shape=(3, 1)))
+model.add(Dense(1))
+
+model.compile(optimizer='adam', loss='mse')
+
+
+# 5. TRAIN MODEL
+
+
+model.fit(X, y, epochs=200, verbose=0)
+
+
+# 6. PREDICT FUTURE RAINFALL
+
+
+last_days = rainfall_scaled[-3:].reshape(1, 3, 1)
+predicted_rainfall = model.predict(last_days)
+
+predicted_rainfall = scaler.inverse_transform(predicted_rainfall)
+
+print("\n🌧 Predicted Rainfall for Next Day:",
+      round(predicted_rainfall[0][0], 2), "mm")
+
+
+# 7. GRAPH OUTPUT
+
+
+plt.plot(rainfall, label="Actual Rainfall")
+plt.title("Rainfall Trend")
+plt.xlabel("Days")
+plt.ylabel("Rainfall (mm)")
+plt.legend()
+plt.grid(True)
+plt.show()
+
